@@ -19,7 +19,7 @@ const TorusBase = ({
   innerSegments = 32,
   outerSegments = 32,
   innerRotation = 0,
-  outerRotation = 1,
+  outerRotation = Math.PI * 2,
   startAngle = 0,
 }: TorusProps) => {
   return (
