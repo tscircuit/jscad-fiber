@@ -33,7 +33,7 @@ function drawCall(shape: Geom3): DrawCall {
   }
 }
 
-test("repro: reported switch and potentiometer lose colors through headless compilation", async () => {
+test("reported switch and potentiometer retain native colors through headless compilation", async () => {
   const panels: string[] = []
   const models = [
     {
@@ -62,10 +62,11 @@ test("repro: reported switch and potentiometer lose colors through headless comp
     expect(native).toHaveLength(model.roots)
     expect(native.every((shape) => shape.color !== undefined)).toBe(true)
 
-    // Record the original bug. The stacked fix replaces these expectations.
-    expect(plan.type).toBe("union")
-    expect(planned).toHaveLength(1)
-    expect(planned[0].color).toBeUndefined()
+    expect(Array.isArray(plan)).toBe(true)
+    expect(planned).toHaveLength(model.roots)
+    expect(planned.map((shape) => shape.color)).toEqual(
+      native.map((shape) => shape.color),
+    )
 
     const y = 120 + row * 310
     panels.push(
