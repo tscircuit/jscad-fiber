@@ -117,15 +117,14 @@ test("nested fragments, arrays and null components produce executable boolean pl
       <Hidden />
     </>
   )
-  const solid = executeJscadOperations(
-    modeling as any,
-    renderToJscadPlan(
-      <jscad.union>
-        <Posts />
-        <Hidden />
-      </jscad.union>,
-    ),
+  const plan = renderToJscadPlan(
+    <jscad.union>
+      <Posts />
+      <Hidden />
+    </jscad.union>,
   )
+  if (Array.isArray(plan)) throw new Error("Expected a single union")
+  const solid = executeJscadOperations(modeling as any, plan)
   expect(modeling.measurements.measureVolume(solid)).toBeCloseTo(16)
 })
 
@@ -160,14 +159,13 @@ test("headless compiler propagates component errors and rejects empty/nonfinite 
 })
 
 test("rectangle profiles extrude as one operation rather than nested arrays", () => {
-  const geometry = executeJscadOperations(
-    modeling as any,
-    renderToJscadPlan(
-      <jscad.extrudeLinear height={4}>
-        <jscad.rectangle size={[2, 3]} />
-      </jscad.extrudeLinear>,
-    ),
+  const plan = renderToJscadPlan(
+    <jscad.extrudeLinear height={4}>
+      <jscad.rectangle size={[2, 3]} />
+    </jscad.extrudeLinear>,
   )
+  if (Array.isArray(plan)) throw new Error("Expected a single extrusion")
+  const geometry = executeJscadOperations(modeling as any, plan)
   expect(modeling.measurements.measureVolume(geometry)).toBeCloseTo(24)
 })
 

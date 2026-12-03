@@ -44,6 +44,7 @@ test("nested fragments and transforms retain independent, overlapping parts", ()
 })
 
 function drawCall(shape: Geom3, offset: number): DrawCall {
+  const [r = 1, g = 1, b = 1, a = 1] = shape.color ?? []
   const positions: number[] = []
   for (const polygon of modeling.geometries.geom3.toPolygons(shape)) {
     for (let i = 1; i < polygon.vertices.length - 1; i++) {
@@ -65,7 +66,7 @@ function drawCall(shape: Geom3, offset: number): DrawCall {
     indices: null,
     model: new Float32Array(matrix),
     material: {
-      baseColorFactor: shape.color ?? [1, 1, 1, 1],
+      baseColorFactor: [r, g, b, a],
       baseColorTexture: null,
     },
   }
