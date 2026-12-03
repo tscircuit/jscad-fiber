@@ -203,6 +203,7 @@ test("headless plans preserve material metadata and stay executable", () => {
       <jscad.cube size={2} material={silver} />
     </jscad.translate>,
   )
+  if (Array.isArray(plan)) throw new Error("Expected a single operation")
   expect(plan.material).toEqual(silver)
   if (plan.type !== "translate") throw new Error("Expected translate")
   expect(plan.shape.material).toEqual(silver)

@@ -18,7 +18,7 @@ function renderSolid(element: React.ReactElement) {
 test("preserves named reference rectangles under ordinary transforms", () => {
   const plan = renderToJscadPlan(<MotorSpacer height={10} />)
   const serialized = JSON.stringify(plan)
-  const roots = JSON.parse(serialized).shapes
+  const roots = JSON.parse(serialized)
   expect(roots).toHaveLength(3)
   expect(roots[1]).toEqual({
     type: "rotate",
@@ -51,8 +51,9 @@ test("preserves named reference rectangles under ordinary transforms", () => {
     },
   })
   expect(
-    JSON.parse(JSON.stringify(renderToJscadPlan(<MotorSpacer height={18} />)))
-      .shapes[2].vector,
+    JSON.parse(
+      JSON.stringify(renderToJscadPlan(<MotorSpacer height={18} />)),
+    )[2].vector,
   ).toEqual([0, 0, 18])
   // Calls are isolated; rendering a different height cannot mutate an old plan.
   expect(JSON.stringify(plan)).toBe(serialized)
@@ -194,8 +195,19 @@ test("colored groups and hulls compile without nested operation arrays", () => {
         <jscad.cuboid size={[2, 2, 2]} center={[9, 0, 0]} />
       </jscad.colorize>,
     )
-    const geometry = executeJscadOperations(modeling as any, plan)
-    expect(modeling.measurements.measureVolume(geometry)).toBeCloseTo(28)
+    if (!Array.isArray(plan))
+      throw new Error("Expected independent colored roots")
+    const geometries = plan.map((root) =>
+      executeJscadOperations(modeling as any, root),
+    )
+    expect(geometries).toHaveLength(2)
+    expect(geometries.every((geometry) => geometry.color[0] === 1)).toBe(true)
+    expect(
+      geometries.reduce(
+        (sum, geometry) => sum + modeling.measurements.measureVolume(geometry),
+        0,
+      ),
+    ).toBeCloseTo(28)
   }
   expect(
     renderSolid(

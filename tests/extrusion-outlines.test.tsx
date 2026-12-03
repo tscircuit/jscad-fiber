@@ -165,6 +165,7 @@ test("named extrusion ends come from actual profiles and match the solid caps un
       ),
     ),
   )
+  if (Array.isArray(plan)) throw new Error("Expected a single operation")
   expect(plan.type).toBe("extrudeLinear")
   expect(plan.options.topOutlineName).toBe("plan_top")
   expect(plan.options.bottomOutlineName).toBe("plan_bottom")

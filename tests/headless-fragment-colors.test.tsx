@@ -18,6 +18,31 @@ const parts = (
   </>
 )
 
+test("nested fragments and transforms retain independent, overlapping parts", () => {
+  const overlapping = (
+    <jscad.translate x={3}>
+      <>{[<jscad.cube key="a" size={2} color="red" />, null]}</>
+      <jscad.cube size={2} center={[1, 0, 0]} color="blue" />
+    </jscad.translate>
+  )
+  const plan = renderToJscadPlan(overlapping)
+  if (!Array.isArray(plan)) throw new Error("Expected independent roots")
+  const shapes = plan.map((root) =>
+    executeJscadOperations(modeling as any, root),
+  )
+  const native = renderToJscadModel(overlapping, modeling).geometries
+  expect(shapes).toHaveLength(2)
+  expect(shapes).toEqual(native)
+  const combined = renderToJscadPlan(<jscad.union>{overlapping}</jscad.union>)
+  if (Array.isArray(combined)) throw new Error("Expected an explicit union")
+  expect(combined.type).toBe("union")
+  expect(
+    modeling.measurements.measureVolume(
+      executeJscadOperations(modeling as any, combined),
+    ),
+  ).toBeCloseTo(12)
+})
+
 function drawCall(shape: Geom3, offset: number): DrawCall {
   const positions: number[] = []
   for (const polygon of modeling.geometries.geom3.toPolygons(shape)) {
@@ -56,11 +81,12 @@ test("headless fragment colors compared with native rendering", async () => {
     [1, 0, 0, 1],
     [0, 0, 1, 1],
   ])
-  // Reproduction: compiling a Fragment silently inserts a boolean union. The
-  // resulting single solid has lost both colors; native rendering keeps them.
-  expect(planned).toHaveLength(1)
-  expect(planned[0].color).toBeUndefined()
-  expect(modeling.measurements.measureVolume(...planned)).toBeCloseTo(16)
+  expect(planned).toHaveLength(2)
+  expect(planned.map((shape) => shape.color)).toEqual(
+    native.map((shape) => shape.color),
+  )
+  for (const shape of planned)
+    expect(modeling.measurements.measureVolume(shape)).toBeCloseTo(8)
 
   const rendered = renderDrawCalls(
     [

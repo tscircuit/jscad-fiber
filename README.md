@@ -287,6 +287,12 @@ const plan = renderToJscadPlan(<Spacer />)
 const json = JSON.stringify(plan)
 ```
 
+`renderToJscadPlan` returns a single operation for one root, or an array of
+independent operations for multiple roots. A Fragment groups parts without
+combining their solids or colors. Use `<jscad.union>` explicitly when boolean
+union is intended. Consumers must support root arrays; do not wrap them in an
+implicit union, which discards per-part appearance and changes overlapping solids.
+
 A reference rectangle describes an attachment plane. It starts in local XY with
 normal +Z and in-plane X direction +X; its center is the attachment point.
 Ordinary transforms position and orient it alongside the solid. `name` must be
