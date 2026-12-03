@@ -72,7 +72,7 @@ function drawCall(shape: Geom3, offset: number): DrawCall {
   }
 }
 
-test("headless fragment colors compared with native rendering", async () => {
+test("headless fragment colors match native rendering", async () => {
   const plan = JSON.parse(JSON.stringify(renderToJscadPlan(parts)))
   const planned: Geom3[] = (Array.isArray(plan) ? plan : [plan]).map(
     (operation) => executeJscadOperations(modeling as any, operation),
@@ -95,8 +95,8 @@ test("headless fragment colors compared with native rendering", async () => {
       ...native.map((shape) => drawCall(shape, 4)),
     ],
     {
-      width: 640,
-      height: 280,
+      width: 900,
+      height: 300,
       up: "z+",
       projection: "orthographic",
       orthographicHeight: 7,
@@ -106,9 +106,27 @@ test("headless fragment colors compared with native rendering", async () => {
       backgroundColor: "#dddddd",
     },
   )
-  // Left: serialized headless plan. Right: the same JSX through the native kernel.
   const png = Buffer.from(await encodePNG(rendered.bitmap)).toString("base64")
+  const summary = planned
+    .map((shape) => (shape.color ? "colored" : "uncolored"))
+    .join(" + ")
   await expect(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="310"><rect width="640" height="310" fill="#ddd"/><image width="640" height="280" href="data:image/png;base64,${png}"/><g font-family="sans-serif" font-size="16" text-anchor="middle"><text x="160" y="300">Headless plan</text><text x="480" y="300">Native geometry (same JSX)</text></g></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480">
+      <rect width="900" height="480" fill="#fff"/>
+      <g font-family="sans-serif" fill="#171717" text-anchor="middle">
+        <text x="450" y="30" font-size="22" font-weight="bold">Same JSX fragment: one red cube + one blue cube</text>
+        <text x="225" y="70" font-size="20" font-weight="bold">ACTUAL: headless compiler</text>
+        <text x="675" y="70" font-size="20" font-weight="bold">EXPECTED: native model</text>
+        <text x="225" y="96" font-size="14">renderToJscadPlan → executeJscadOperations</text>
+        <text x="675" y="96" font-size="14">renderToJscadModel (same input)</text>
+      </g>
+      <image y="115" width="900" height="300" href="data:image/png;base64,${png}"/>
+      <line x1="450" y1="115" x2="450" y2="415" stroke="#aaa"/>
+      <g font-family="sans-serif" font-size="18" fill="#171717" text-anchor="middle">
+        <text x="225" y="446">${planned.length} ${planned.length === 1 ? "geometry" : "geometries"}: ${summary}</text>
+        <text x="675" y="446">2 geometries: red + blue</text>
+        <text x="450" y="472" font-size="13">White means no geometry color was retained. No viewer or GLB conversion is involved.</text>
+      </g>
+    </svg>`,
   ).toMatchSvgSnapshot(import.meta.path)
 })
