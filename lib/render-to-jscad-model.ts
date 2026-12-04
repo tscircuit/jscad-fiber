@@ -3,6 +3,11 @@ import type * as Modeling from "@jscad/modeling"
 import { withReferences } from "@tscircuit/jscad"
 import { createHostConfig } from "./create-host-config"
 import type { JSCADModule } from "./jscad-primitives"
+import {
+  evaluateMinimalChildren,
+  prepareElementsForMode,
+  type JscadModeOptions,
+} from "./minimal-mode"
 import type { JscadModel, NativeGeometry } from "./model-types"
 
 export type {
@@ -11,19 +16,32 @@ export type {
   JscadModel,
 } from "./model-types"
 
-/** Evaluate pure JSX once using a reference-aware native kernel. The kernel
- * owns reference propagation; this renderer only collects the resulting names.
- * Hooks and async components are not supported by this synchronous renderer.
- */
+export type RenderToJscadModelTarget =
+  | typeof Modeling
+  | ({ jscad: typeof Modeling } & JscadModeOptions)
+
+/** Evaluate pure JSX once using a reference-aware native kernel. */
 export function renderToJscadModel(
   element: ReactNode,
-  jscad: typeof Modeling,
+  target: RenderToJscadModelTarget,
 ): JscadModel {
+  const hasWrapperConfig = "jscad" in target
+  const jscad = hasWrapperConfig ? target.jscad : target
+  const minimal = hasWrapperConfig ? Boolean(target.minimal) : false
+
+  if (minimal) {
+    const shapes = evaluateMinimalChildren(element, jscad).filter(
+      Boolean,
+    ) as NativeGeometry[]
+    return { geometries: shapes, referenceFeatures: {} }
+  }
+
   const kernel = withReferences(jscad)
-  const host = createHostConfig(kernel as unknown as JSCADModule)
+  const kernelModule: JSCADModule = Object.assign({}, kernel) as never
+  const host = createHostConfig(kernelModule)
   const result = host.createInstance(
-    Fragment as unknown as string,
-    { children: element },
+    Fragment as never,
+    { children: prepareElementsForMode(element, { minimal: false }) },
     [],
     kernel,
     null,
