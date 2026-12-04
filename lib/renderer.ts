@@ -3,17 +3,41 @@ import type * as Modeling from "@jscad/modeling"
 import ReactReconciler from "react-reconciler"
 import { createHostConfig } from "./create-host-config"
 import type { JSCADModule, JSCADPrimitive } from "./jscad-primitives"
+import {
+  convertDistanceProps,
+  createMinimalHostConfig,
+  evaluateMinimalChildren,
+  prepareElementsForMode,
+  type JscadModeOptions,
+} from "./minimal-mode"
 import React from "react"
 
+export {
+  parseDistance,
+  type DistanceInput,
+  type Point3Input,
+} from "./utils/parse-distance"
+export {
+  convertDistanceProps,
+  prepareElementsForMode,
+  type JscadModeOptions,
+} from "./minimal-mode"
+
 // Create a function that returns the reconciler and root creation function
-export function createJSCADRenderer(jscad: JSCADModule) {
-  const native = jscad as unknown as Partial<typeof Modeling>
-  if (typeof native.geometries?.geom3?.isA === "function")
+export function createJSCADRenderer(
+  jscad: JSCADModule,
+  options: JscadModeOptions = {},
+) {
+  const native: Partial<typeof Modeling> = Object.assign({}, jscad) as never
+  if (!options.minimal && typeof native.geometries?.geom3?.isA === "function")
     jscad = {
       ...jscad,
       booleans: withReferences(native as typeof Modeling).booleans,
     }
-  const hostConfig = createHostConfig(jscad)
+  const baseHostConfig = createHostConfig(jscad)
+  const hostConfig = options.minimal
+    ? createMinimalHostConfig(baseHostConfig, jscad)
+    : baseHostConfig
 
   // Synchronous renderer that directly processes React elements
   function renderElementSync(
@@ -131,9 +155,13 @@ export function createJSCADRenderer(jscad: JSCADModule) {
     )
     return {
       render(element: React.ReactElement, callback?: () => void) {
+        const prepared = prepareElementsForMode(
+          element,
+          options,
+        ) as React.ReactElement | null
         if (callback) {
           // Async mode - use React reconciler
-          reconciler.updateContainer(element, root, null, () => {
+          reconciler.updateContainer(prepared, root, null, () => {
             container.splice(
               0,
               container.length,
@@ -144,7 +172,14 @@ export function createJSCADRenderer(jscad: JSCADModule) {
         } else {
           // Sync mode - use synchronous renderer
           try {
-            renderElementSync(element, container)
+            if (options.minimal) {
+              const evaluated = evaluateMinimalChildren(element, jscad).filter(
+                Boolean,
+              ) as JSCADPrimitive[]
+              if (evaluated.length > 0) container.push(...evaluated)
+            } else {
+              renderElementSync(prepared, container)
+            }
           } catch (error) {
             if (onError) onError(error as Error)
             else throw error

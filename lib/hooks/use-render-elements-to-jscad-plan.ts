@@ -8,13 +8,19 @@ import { createJSCADRenderer } from "../renderer"
  * <PcbViewer /> or <3dViewer /> to convert their children into circuit json (soup)
  */
 export const useRenderElementsToJscadPlan = (
-  jscad: any,
+  jscadOrConfig: any,
   children: React.ReactElement | React.ReactElement[],
 ) => {
   const { renderer } = React.useMemo(() => {
-    const renderer = createJSCADRenderer(jscad)
+    const isConfig =
+      Boolean(jscadOrConfig) &&
+      typeof jscadOrConfig === "object" &&
+      "jscad" in jscadOrConfig
+    const targetJscad = isConfig ? jscadOrConfig.jscad : jscadOrConfig
+    const minimal = isConfig ? Boolean(jscadOrConfig.minimal) : false
+    const renderer = createJSCADRenderer(targetJscad, { minimal })
     return { renderer }
-  }, [jscad])
+  }, [jscadOrConfig])
   const [error, setError] = React.useState<Error | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [jscadElms, setJscadElms] = React.useState<any[]>([])
