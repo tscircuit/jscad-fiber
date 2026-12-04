@@ -192,7 +192,6 @@ export function prepareElementsForMode(
     }
 
     if (BUILTIN_SHAPE_COMPONENTS.has(node.type)) {
-      const mappedTag = BUILTIN_COMPONENT_TO_TAG.get(node.type)
       const converted = convertDistanceProps(rawProps)
       const placement = resolvePlacementVector(converted)
       const {
@@ -211,13 +210,11 @@ export function prepareElementsForMode(
         children !== undefined
           ? prepareElementsForMode(children as React.ReactNode, options)
           : undefined
-      const innerShape = mappedTag
-        ? React.createElement(mappedTag, shapeProps, normalizedChildren)
-        : React.createElement(
-            node.type as AnyComponentFn,
-            shapeProps,
-            normalizedChildren,
-          )
+      const innerShape = React.createElement(
+        node.type as AnyComponentFn,
+        shapeProps,
+        normalizedChildren,
+      )
       return wrapWithHelperTransforms(innerShape, {
         placement,
         rotation,
