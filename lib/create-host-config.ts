@@ -31,6 +31,13 @@ import type { JSCADModule, JSCADPrimitive } from "./jscad-primitives"
 import React from "react"
 import { singleElementUnnest } from "./utils/singleElementUnnest"
 import { materials, preserveMaterial, type MaterialOptions } from "./material"
+
+// JSCAD's cuboid and roundedCuboid require [x, y, z]; the props also allow one number
+const toSize3 = (
+  size: number | [number, number, number],
+): [number, number, number] =>
+  typeof size === "number" ? [size, size, size] : size
+
 export function createHostConfig(
   jscad: JSCADModule,
   options: {
@@ -104,8 +111,13 @@ export function createHostConfig(
         return renderChildren(props.children).map((shape) =>
           applyMaterial(props.material, shape),
         )
-      case "cube":
-        return jscad.primitives.cube({ size: (props as CubeProps).size })
+      case "cube": {
+        const { size } = props as CubeProps
+        // JSCAD's cube only takes one number, so [x, y, z] goes to cuboid
+        return Array.isArray(size)
+          ? jscad.primitives.cuboid({ size })
+          : jscad.primitives.cube({ size })
+      }
       case "sphere":
       case "jscadSphere":
         return jscad.primitives.sphere({
@@ -114,11 +126,11 @@ export function createHostConfig(
         })
       case "cuboid":
         return jscad.primitives.cuboid({
-          size: (props as CuboidProps).size,
+          size: toSize3((props as CuboidProps).size),
         })
       case "roundedCuboid":
         return jscad.primitives.roundedCuboid({
-          size: (props as RoundedCuboidProps).size,
+          size: toSize3((props as RoundedCuboidProps).size),
           roundRadius: (props as RoundedCuboidProps).roundRadius,
         })
       case "geodesicSphere":
