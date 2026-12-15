@@ -7,7 +7,9 @@ import { Translate } from "../lib/jscad-fns/translate"
 
 function renderSolid(element: React.ReactElement) {
   const container: any[] = []
-  createJSCADRenderer(modeling as any).createJSCADRoot(container).render(element)
+  createJSCADRenderer(modeling as any)
+    .createJSCADRoot(container)
+    .render(element)
   return container[0]
 }
 
