@@ -104,23 +104,32 @@ export function createHostConfig(
         return renderChildren(props.children).map((shape) =>
           applyMaterial(props.material, shape),
         )
-      case "cube":
-        return jscad.primitives.cube({ size: (props as CubeProps).size })
+      case "cube": {
+        const size = (props as CubeProps).size
+        // jscad.primitives.cube only accepts a single number, so an
+        // [x, y, z] size goes to cuboid instead.
+        if (Array.isArray(size)) return jscad.primitives.cuboid({ size })
+        return jscad.primitives.cube({ size })
+      }
       case "sphere":
       case "jscadSphere":
         return jscad.primitives.sphere({
           radius: (props as SphereProps).radius,
           segments: (props as SphereProps).segments,
         })
-      case "cuboid":
+      case "cuboid": {
+        const size = (props as CuboidProps).size
         return jscad.primitives.cuboid({
-          size: (props as CuboidProps).size,
+          size: typeof size === "number" ? [size, size, size] : size,
         })
-      case "roundedCuboid":
+      }
+      case "roundedCuboid": {
+        const size = (props as RoundedCuboidProps).size
         return jscad.primitives.roundedCuboid({
-          size: (props as RoundedCuboidProps).size,
+          size: typeof size === "number" ? [size, size, size] : size,
           roundRadius: (props as RoundedCuboidProps).roundRadius,
         })
+      }
       case "geodesicSphere":
         return jscad.primitives.geodesicSphere({
           radius: (props as GeodesicSphereProps).radius,
