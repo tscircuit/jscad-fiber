@@ -7,7 +7,9 @@ import { RoundedCuboid } from "../lib/jscad-fns/rounded-cuboid"
 
 function renderSolid(element: React.ReactElement) {
   const container: any[] = []
-  createJSCADRenderer(modeling as any).createJSCADRoot(container).render(element)
+  createJSCADRenderer(modeling as any)
+    .createJSCADRoot(container)
+    .render(element)
   return container[0]
 }
 
