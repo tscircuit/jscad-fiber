@@ -207,8 +207,8 @@ export function createHostConfig(
         const extrudedGeometry = jscad.extrusions.extrudeRotate(
           {
             angle: extrudeProps.angle,
-            // twistAngle: extrudeProps.twistAngle,
-            // twistSteps: extrudeProps.twistSteps,
+            startAngle: extrudeProps.startAngle,
+            segments: extrudeProps.segments,
           },
           singleElementUnnest(childrenGeometry),
         )
