@@ -9,16 +9,25 @@ import {
 } from "three"
 
 export function convertCSGToThreeGeom(csg): BufferGeometry {
-  if (csg.polygons) {
+  if (csg?.polygons) {
     // 3D shape
     const vertices = []
     const indices = []
     const colors = []
     let idx = 0
 
+    let transforms: Matrix4 | undefined
+    let flipWinding = false
+    if (csg.transforms) {
+      transforms = new Matrix4()
+      transforms.set(...csg.transforms).transpose()
+      flipWinding = transforms.determinant() < 0
+    }
+
     for (const polygon of csg.polygons) {
+      if (!polygon?.vertices || polygon.vertices.length < 3) continue
+      const first = idx
       for (const vertex of polygon.vertices) {
-        vertex.index = idx
         vertices.push(vertex[0], vertex[1], vertex[2])
         // Add color for each vertex
         if (csg.color && csg.color.length >= 3) {
@@ -28,11 +37,14 @@ export function convertCSGToThreeGeom(csg): BufferGeometry {
         }
         idx++
       }
-      const first = polygon.vertices[0].index
       for (let i = 2; i < polygon.vertices.length; i++) {
-        const second = polygon.vertices[i - 1].index
-        const third = polygon.vertices[i].index
-        indices.push(first, second, third)
+        const second = first + i - 1
+        const third = first + i
+        if (flipWinding) {
+          indices.push(first, third, second)
+        } else {
+          indices.push(first, second, third)
+        }
       }
     }
 
@@ -51,21 +63,20 @@ export function convertCSGToThreeGeom(csg): BufferGeometry {
       )
     }
 
-    if (csg.transforms) {
-      const transforms = new Matrix4()
-      transforms.set(...csg.transforms).transpose()
+    if (transforms) {
       geo.applyMatrix4(transforms)
     }
     geo.computeVertexNormals()
 
     return geo
   }
-  if (csg.sides) {
+  if (csg?.sides) {
     // 2D shape
     const vertices = []
     const colors = []
 
     for (const side of csg.sides) {
+      if (!side?.[0]) continue
       vertices.push(side[0][0], side[0][1], 0) // Add z-coordinate as 0
       // Add color for each vertex
       if (csg.color && csg.color.length >= 3) {
