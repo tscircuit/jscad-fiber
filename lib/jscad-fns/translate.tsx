@@ -35,9 +35,9 @@ export function Translate({
   const centerNorm = normalizePointToArray(center)
 
   const args: [number, number, number] = [
-    offsetNorm?.[0] || centerNorm?.[0] || x || 0,
-    offsetNorm?.[1] || centerNorm?.[1] || y || 0,
-    offsetNorm?.[2] || centerNorm?.[2] || z || 0,
+    offsetNorm?.[0] ?? centerNorm?.[0] ?? x ?? 0,
+    offsetNorm?.[1] ?? centerNorm?.[1] ?? y ?? 0,
+    offsetNorm?.[2] ?? centerNorm?.[2] ?? z ?? 0,
   ]
 
   return (
